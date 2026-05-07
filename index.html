@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>电赛小车项目</title>
+  <link rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.5.1/github-markdown.min.css">
+  <style>
+    body { max-width: 860px; margin: 40px auto; padding: 0 20px; }
+  </style>
+</head>
+<body class="markdown-body">
+  <div id="content">Loading...</div>
+  <script>
+    const user = 'zaoan0';
+    const repo = 'STM32standardtest';
+    fetch(`https://api.github.com/repos/${user}/${repo}/readme`, {
+      headers: { Accept: 'application/vnd.github.html+json' }
+    })
+    .then(r => r.text())
+    .then(html => document.getElementById('content').innerHTML = html);
+  </script>
+</body>
+</html>
