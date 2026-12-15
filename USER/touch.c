@@ -55,7 +55,7 @@ static GPIO_InitTypeDef _sda_gpio;
 static void SDA_OUT(void)
 {
     _sda_gpio.GPIO_Pin   = TOUCH_SDA_PIN;
-    _sda_gpio.GPIO_Mode  = GPIO_Mode_Out_PP;
+    _sda_gpio.GPIO_Mode  = GPIO_Mode_Out_OD;
     _sda_gpio.GPIO_Speed = GPIO_Speed_50MHz;
     GPIO_Init(TOUCH_SDA_PORT, &_sda_gpio);
 }
@@ -251,16 +251,16 @@ void Touch_Init(void)
 
     RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOB | RCC_APB2Periph_GPIOF, ENABLE);
 
-    /* SCL（PB1）：Push-pull output */
+    /* SCL: open-drain output for shared I2C clock line. */
     gpio.GPIO_Pin   = TOUCH_SCL_PIN;
-    gpio.GPIO_Mode  = GPIO_Mode_Out_PP;
+    gpio.GPIO_Mode  = GPIO_Mode_Out_OD;
     gpio.GPIO_Speed = GPIO_Speed_50MHz;
     GPIO_Init(TOUCH_SCL_PORT, &gpio);
     GPIO_SetBits(TOUCH_SCL_PORT, TOUCH_SCL_PIN);
 
-    /* SDA（PF9）：Push-pull output */
+    /* SDA: open-drain output for I2C bus behavior. */
     gpio.GPIO_Pin   = TOUCH_SDA_PIN;
-    gpio.GPIO_Mode  = GPIO_Mode_Out_PP;
+    gpio.GPIO_Mode  = GPIO_Mode_Out_OD;
     gpio.GPIO_Speed = GPIO_Speed_50MHz;
     GPIO_Init(TOUCH_SDA_PORT, &gpio);
     GPIO_SetBits(TOUCH_SDA_PORT, TOUCH_SDA_PIN);

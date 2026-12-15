@@ -3,6 +3,7 @@
 #include "debug.h"
 #include "cn_font.h"
 #include <string.h>
+#include <stdlib.h>
 
 /* FSMC Bank1 Sector4 (NE4)：基地址 = 0x6C000000
  *   FSMC_NE4  = PG12  -> Chip Select

@@ -13,6 +13,7 @@
  */
 
 #define LOOP_MS  10
+#define ENABLE_ADC_DEBUG_PRINT  0
 
 int main(void)
 {
@@ -40,26 +41,10 @@ int main(void)
     /* ADC自检：读取PA4原始值 */
     {
         uint16_t test_adc;
-        /* 选择 Multiplexer 通道0 (AD0=0, AD1=0, AD2=0) */
-        GPIO_ResetBits(GPIOC, GPIO_Pin_4);  /* AD0 */
-        GPIO_ResetBits(GPIOC, GPIO_Pin_5);  /* AD1 */
-        GPIO_ResetBits(GPIOC, GPIO_Pin_1);  /* AD2 */
-        delay_us(100);
-        ADC_RegularChannelConfig(ADC1, ADC_Channel_4, 1, ADC_SampleTime_239Cycles5);
-        ADC_SoftwareStartConvCmd(ADC1, ENABLE);
-        while (!ADC_GetFlagStatus(ADC1, ADC_FLAG_EOC));
-        test_adc = ADC_GetConversionValue(ADC1);
+        test_adc = Grayscale_ReadCh(0);
         Debug_Printf("ADC test CH0 = %d\r\n", test_adc);
 
-        /* 选择 Multiplexer 通道7 (AD0=1, AD1=1, AD2=1) */
-        GPIO_SetBits(GPIOC, GPIO_Pin_4);  /* AD0 */
-        GPIO_SetBits(GPIOC, GPIO_Pin_5);  /* AD1 */
-        GPIO_SetBits(GPIOC, GPIO_Pin_1);  /* AD2 */
-        delay_us(100);
-        ADC_RegularChannelConfig(ADC1, ADC_Channel_4, 1, ADC_SampleTime_239Cycles5);
-        ADC_SoftwareStartConvCmd(ADC1, ENABLE);
-        while (!ADC_GetFlagStatus(ADC1, ADC_FLAG_EOC));
-        test_adc = ADC_GetConversionValue(ADC1);
+        test_adc = Grayscale_ReadCh(7);
         Debug_Printf("ADC test CH7 = %d\r\n", test_adc);
     }
 
@@ -99,10 +84,11 @@ int main(void)
         /* 状态显示（每200ms） */
         disp_tick += dt_us;
         if (disp_tick >= 200000) {
-            disp_tick = 0;
+            disp_tick -= 200000;
             UI_UpdateStatus();
         }
 
+#if ENABLE_ADC_DEBUG_PRINT
         /* 调试：每500ms打印ADC值（直接读取，任何页面） */
         {
             static uint32_t dbg_tick = 0;
@@ -110,7 +96,7 @@ int main(void)
             dbg_tick += dt_us;
             if (dbg_tick >= 500000) {
                 uint16_t dbg_buf[8];
-                dbg_tick = 0;
+                dbg_tick -= 500000;
                 if (dbg_first) {
                     Debug_Printf("=== ADC DEBUG START ===\r\n");
                     dbg_first = 0;
@@ -121,6 +107,7 @@ int main(void)
                     dbg_buf[4], dbg_buf[5], dbg_buf[6], dbg_buf[7]);
             }
         }
+#endif
 
         delay_us(LOOP_MS * 1000);
     }

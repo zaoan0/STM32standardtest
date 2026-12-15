@@ -13,6 +13,7 @@
 #define LOST_KP        4.0f
 #define LOST_PWM_MIN   80
 #define LOST_PWM_MAX   250
+#define LOST_TIMEOUT_US 3000000UL
 
 /* ---- 8路 Sensor 阈值（调试后调整） ---- */
 #define GS_THRESHOLD   2000
@@ -28,6 +29,7 @@ static int16_t  SPD_STRONG = 100;
 static uint16_t gs_raw[GS_CHANNELS];   /* 原始ADC值（0-4095） */
 static uint8_t  lost_flag = 0;
 static uint8_t  last_seen = 0;
+static uint32_t lost_time_us = 0;
 static float    lost_yaw = 0.0f;
 static float    target_offset = 0.0f;
 
@@ -98,15 +100,16 @@ void Tracking_UpdateGyro(uint32_t dt_us)
 void Tracking_Run(uint32_t dt_us)
 {
     int16_t pwm_l, pwm_r, pwm;
+    int16_t gain;
     float error;
+    float abs_error;
     uint8_t any_on = 0;
     uint8_t i;
-
-    (void)dt_us;
 
     if (current_mode == MODE_STOP) {
         Motor_Stop();
         lost_flag = 0;
+        lost_time_us = 0;
         return;
     }
 
@@ -143,13 +146,16 @@ void Tracking_Run(uint32_t dt_us)
     if (any_on) {
         /* 检测到线：加权循迹 */
         lost_flag = 0;
+        lost_time_us = 0;
         last_seen = 0;
         for (i = 0; i < GS_CHANNELS; i++) {
             if (gs_raw[i] < GS_THRESHOLD) last_seen |= (1 << i);
         }
 
-        pwm_l = SPD_BASE + (int16_t)(error * SPD_STRONG);
-        pwm_r = SPD_BASE - (int16_t)(error * SPD_STRONG);
+        abs_error = (error >= 0.0f) ? error : -error;
+        gain = (abs_error < 2.0f) ? SPD_SLIGHT : SPD_STRONG;
+        pwm_l = SPD_BASE + (int16_t)(error * gain);
+        pwm_r = SPD_BASE - (int16_t)(error * gain);
 
         Motor_SetSpeed(-pwm_l, -pwm_r);
 
@@ -157,6 +163,7 @@ void Tracking_Run(uint32_t dt_us)
         /* 脱线：Gyro 辅助恢复 */
         if (!lost_flag) {
             lost_flag = 1;
+            lost_time_us = 0;
             lost_yaw = yaw_angle;
 
             /* 根据最后看到的 Sensor 确定恢复方向 */
@@ -167,6 +174,16 @@ void Tracking_Run(uint32_t dt_us)
             } else {
                 target_offset = 0.0f;
             }
+        }
+
+        if (lost_time_us < LOST_TIMEOUT_US) {
+            lost_time_us += dt_us;
+        }
+        if (lost_time_us >= LOST_TIMEOUT_US) {
+            current_mode = MODE_STOP;
+            Motor_Stop();
+            Debug_Printf("Track lost timeout, stop\r\n");
+            return;
         }
 
         if (target_offset == 0.0f) {
@@ -199,6 +216,7 @@ void Tracking_GyroStraight_Start(float target_angle, int16_t speed)
     gyro_straight_speed   = speed;
     gyro_straight_running = 1;
     gyro_straight_output  = 0;
+    current_mode = MODE_GYRO_STRAIGHT;
     yaw_angle = 0.0f;
     Debug_Printf("GyroStraight START: target=%d speed=%d\r\n",
                  (int)target_angle, speed);
@@ -208,6 +226,7 @@ void Tracking_GyroStraight_Stop(void)
 {
     gyro_straight_running = 0;
     gyro_straight_output  = 0;
+    current_mode = MODE_STOP;
     Motor_Stop();
 }
 
@@ -218,7 +237,9 @@ void Tracking_GyroStraight_Run(uint32_t dt_us)
     int16_t pwm_l, pwm_r;
     static uint32_t dbg_tick = 0;
 
-    if (!gyro_straight_running) {
+    if (!gyro_straight_running || current_mode != MODE_GYRO_STRAIGHT) {
+        gyro_straight_running = 0;
+        gyro_straight_output = 0;
         Motor_Stop();
         return;
     }
@@ -241,7 +262,7 @@ void Tracking_GyroStraight_Run(uint32_t dt_us)
 
     dbg_tick += dt_us;
     if (dbg_tick >= 500000) {
-        dbg_tick = 0;
+        dbg_tick -= 500000;
         Debug_Printf("GS: yaw=%d err=%d corr=%d\r\n",
                      (int)(yaw_angle * 10), (int)(err * 10), pwm_corr);
     }
