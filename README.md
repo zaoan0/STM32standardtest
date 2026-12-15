@@ -1,5 +1,7 @@
 # STM32 触摸屏循迹小车 (战舰V3)
 
+> **开发记录**　2026 年 5 月 1 日的 [F103C8 版本](https://github.com/zaoan0/STM32standardtest/tree/master) 已有陀螺仪辅助恢复。5 月 2–3 日的 [战舰 V3 提交](https://github.com/zaoan0/STM32standardtest/commits/main/) 记录了八路灰度采样与触摸界面的演进。5 月 31 日的本地源码记录了后续循迹修改，12 月 15 日整理到本分支。
+
 基于 **STM32F103ZET6** (正点原子战舰V3) 的循迹小车，配备 4.3" TFT 触摸屏，支持实时调参、状态显示和陀螺仪辅助脱线恢复。
 
 本项目从 [STM32standardtest](https://github.com/zaoan0/STM32standardtest) (F103C8 小板) 演进而来，针对战舰V3 的引脚布局和外设资源做了全面重构。
